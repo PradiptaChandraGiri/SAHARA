@@ -39,8 +39,10 @@ const counselorRoutes = require("./routes/counselor");
 const adminRoutes = require("./routes/admin");
 const privacyRoutes = require("./routes/privacy");
 const notificationRoutes = require("./routes/notifications");
+const suggestionRoutes = require("./routes/suggestions");
 
 const { runSchedulerTick } = require("./jobs/notificationScheduler");
+const { runSuggestionFollowupTick } = require("./jobs/suggestionFollowupScheduler");
 
 const app = express();
 app.disable("x-powered-by");
@@ -94,6 +96,7 @@ app.use(counselorRoutes);
 app.use(adminRoutes);
 app.use(privacyRoutes);
 app.use(notificationRoutes);
+app.use(suggestionRoutes);
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 
@@ -110,6 +113,11 @@ app.get("*", (req, res, next) => {
 // Schedule notification reminder tick every 15 minutes (runs at :00, :15, :30, :45)
 cron.schedule("*/15 * * * *", () => {
   runSchedulerTick().catch((err) => console.error("Cron scheduler error:", err));
+});
+
+// Schedule AI suggestion follow-up tick every 15 minutes
+cron.schedule("*/15 * * * *", () => {
+  runSuggestionFollowupTick().catch((err) => console.error("Suggestion follow-up scheduler error:", err));
 });
 
 // Nightly Automatic Data Retention Cleanup (Runs daily at 00:00 midnight)

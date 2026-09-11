@@ -28,12 +28,24 @@ import {
   Send,
   PauseCircle,
   PlayCircle,
+  MessageSquare,
 } from 'lucide-react'
 import { API_BASE } from '../config'
 import { enableBrowserNotifications, checkNotificationSupport } from '../utils/notifications'
 
 interface ProfileProps {
   onNavigate: (page: Page) => void
+}
+
+interface SuggestionItem {
+  id: string
+  source: 'web' | 'whatsapp'
+  original_question: string
+  suggestion_text: string
+  category: string
+  follow_up_at: string
+  followed_up: boolean
+  created_at: string
 }
 
 interface RetentionInfo {
@@ -196,10 +208,37 @@ export default function Profile({ onNavigate }: ProfileProps) {
     }
   }
 
+  // Suggestions & Follow-ups State
+  const [suggestions, setSuggestions] = useState<SuggestionItem[]>([])
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false)
+
+  const fetchSuggestions = async () => {
+    setLoadingSuggestions(true)
+    try {
+      const savedToken = token || (typeof window !== 'undefined' ? localStorage.getItem('sahara_token') : null)
+      const headers: Record<string, string> = { 'Accept': 'application/json' }
+      if (savedToken) headers['Authorization'] = `Bearer ${savedToken}`
+
+      const res = await fetch(`${API_BASE}/api/suggestions`, {
+        credentials: 'include',
+        headers,
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setSuggestions(Array.isArray(data) ? data : [])
+      }
+    } catch (err) {
+      console.warn('Error fetching suggestions:', err)
+    } finally {
+      setLoadingSuggestions(false)
+    }
+  }
+
   useEffect(() => {
     fetchHistory()
     fetchRetentionStatus()
     fetchNotificationPreferences()
+    fetchSuggestions()
   }, [user])
 
   const handleToggleBrowserPush = async () => {
@@ -1112,10 +1151,10 @@ export default function Profile({ onNavigate }: ProfileProps) {
               <Sparkles size={18} color="var(--color-accent)" />
               <div>
                 <h4 style={{ margin: '0 0 2px', fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                  Occasional Contextual Suggestions
+                  Occasional Contextual Suggestions & Follow-ups
                 </h4>
                 <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-muted)', lineHeight: 1.4 }}>
-                  Occasionally suggest an evidence-based breathing or study strategy based on your latest check-in (never exceeds daily cap).
+                  Occasionally suggest an evidence-based breathing or study strategy based on your latest check-in, and send an occasional follow-up when SAHARA suggests something specific, like a technique or habit to try.
                 </p>
               </div>
             </div>
@@ -1216,6 +1255,177 @@ export default function Profile({ onNavigate }: ProfileProps) {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Suggestions & Follow-ups Section */}
+        <div
+          style={{
+            background: 'var(--color-surface)',
+            border: '1.5px solid var(--color-border)',
+            borderRadius: 16,
+            padding: '24px 28px',
+            marginBottom: 28,
+            boxShadow: 'var(--shadow-sm)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  background: 'var(--color-primary-subtle)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Sparkles size={18} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
+                  Suggestions &amp; Follow-ups
+                </h3>
+                <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
+                  Techniques, habits, and wellbeing strategies SAHARA suggested during your conversations.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={fetchSuggestions}
+              disabled={loadingSuggestions}
+              style={{
+                background: 'var(--color-surface-raised)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-secondary)',
+                borderRadius: 8,
+                padding: '6px 12px',
+                fontSize: 12.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <RefreshCw size={13} className={loadingSuggestions ? 'animate-spin' : ''} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {loadingSuggestions ? (
+            <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13.5 }}>
+              Loading suggestions...
+            </div>
+          ) : suggestions.length === 0 ? (
+            <div
+              style={{
+                background: 'var(--color-surface-raised)',
+                borderRadius: 12,
+                padding: '28px 20px',
+                textAlign: 'center',
+                border: '1px dashed var(--color-border)',
+              }}
+            >
+              <MessageSquare size={28} color="var(--color-text-muted)" style={{ margin: '0 auto 8px', opacity: 0.6 }} />
+              <h4 style={{ margin: '0 0 4px', fontSize: 14.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                No suggestion follow-ups yet
+              </h4>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)', maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' }}>
+                Ask SAHARA in AI Support or on WhatsApp for advice on sleep, study techniques, or stress, and specific actionable suggestions will be remembered here.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {suggestions.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    background: 'var(--color-surface-raised)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 12,
+                    padding: '14px 18px',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 260 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          textTransform: 'uppercase',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          letterSpacing: '0.04em',
+                          padding: '2px 8px',
+                          borderRadius: 99,
+                          background: 'var(--color-primary-subtle)',
+                          color: 'var(--color-primary)',
+                        }}
+                      >
+                        {item.category.replace('_', ' ')}
+                      </span>
+                      <span style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>
+                        via {item.source === 'whatsapp' ? 'WhatsApp' : 'Web Chat'} • {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+
+                    <h4 style={{ margin: '0 0 4px', fontSize: 14.5, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                      "{item.suggestion_text}"
+                    </h4>
+                    <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
+                      Prompted by: "{item.original_question.slice(0, 100)}{item.original_question.length > 100 ? '...' : ''}"
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {item.followed_up ? (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: 'var(--color-risk-low-text)',
+                          background: 'var(--color-risk-low-bg)',
+                          border: '1px solid var(--color-risk-low-border)',
+                          padding: '4px 10px',
+                          borderRadius: 8,
+                        }}
+                      >
+                        <Check size={13} />
+                        <span>Follow-up sent</span>
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: 'var(--color-risk-moderate-text)',
+                          background: 'var(--color-risk-moderate-bg)',
+                          border: '1px solid var(--color-risk-moderate-border)',
+                          padding: '4px 10px',
+                          borderRadius: 8,
+                        }}
+                      >
+                        <Clock size={13} />
+                        <span>Follow-up scheduled ({new Date(item.follow_up_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })})</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 3. Data Retention Policy & Automated Cleanup Timeline Card */}

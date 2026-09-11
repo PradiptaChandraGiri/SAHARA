@@ -1,8 +1,13 @@
-// routes/ai.js — ultra-resilient Groq chat & streaming engine
+// routes/ai.js — ultra-resilient Groq chat & streaming engine with safety redirects and suggestion tracking
 const express = require("express");
 const pool = require("../db/pool");
 const { getChatReply, streamChatReply } = require("../services/groq");
 const { recommendVideo } = require("../services/videoRecommendation");
+const {
+  isMedicalSymptomQuestion,
+  MEDICAL_REDIRECT_RESPONSE,
+  extractSuggestion,
+} = require("../services/suggestionExtractor");
 
 const router = express.Router();
 
@@ -36,6 +41,32 @@ const CRISIS_RESPONSE = {
     { name: "Campus Counseling Center", contact: "See your Profile page for direct contact" },
   ],
 };
+
+const FOLLOWUP_DELAY_HOURS = {
+  sleep: 24,      // check back next day
+  stress: 6,      // same-day follow-up for stress/breathing techniques
+  study: 24,
+  exercise: 24,
+  general_wellness: 12,
+};
+
+async function trackSuggestionIfPresent(userId, source, userMessage, replyText) {
+  if (!userId) return;
+  try {
+    const suggestion = await extractSuggestion(userMessage, replyText);
+    if (!suggestion) return;
+
+    const delayHours = FOLLOWUP_DELAY_HOURS[suggestion.category] || 12;
+    await pool.query(
+      `INSERT INTO ai_suggestions (user_id, source, original_question, suggestion_text, category, follow_up_at)
+       VALUES ($1, $2, $3, $4, $5, now() + ($6 || ' hours')::interval)`,
+      [userId, source, userMessage, suggestion.suggestionText, suggestion.category, delayHours]
+    );
+    console.log(`[Suggestion Tracked] User ${userId} (${source}): "${suggestion.suggestionText}" [${suggestion.category}] (+${delayHours}h)`);
+  } catch (err) {
+    console.error("Suggestion tracking failed (non-fatal):", err);
+  }
+}
 
 async function getOrCreateUserId(req) {
   let userId = req.session ? req.session.userId : null;
@@ -81,7 +112,7 @@ async function getStudentEvaluationContext(userId) {
   }
 }
 
-// POST /api/chat/stream - Server-Sent Events (SSE) streaming endpoint with contextual student evaluation
+// POST /api/chat/stream - Server-Sent Events (SSE) streaming endpoint with safety checks & suggestions
 router.post("/api/chat/stream", async (req, res) => {
   const { message, clientContext } = req.body;
   if (!message || typeof message !== "string" || message.trim().length === 0) {
@@ -90,7 +121,7 @@ router.post("/api/chat/stream", async (req, res) => {
 
   const userId = await getOrCreateUserId(req);
 
-  // Crisis check happens FIRST
+  // 1. Crisis check happens FIRST
   if (containsCrisisLanguage(message)) {
     try {
       if (userId) {
@@ -102,6 +133,20 @@ router.post("/api/chat/stream", async (req, res) => {
       }
     } catch (e) {}
     return res.json({ ...CRISIS_RESPONSE, flaggedCrisis: true, streamed: false });
+  }
+
+  // 2. Medical symptom safety check: fixed redirect, NEVER an AI home remedy
+  if (isMedicalSymptomQuestion(message)) {
+    try {
+      if (userId) {
+        await pool.query(`INSERT INTO chat_messages (user_id, role, content) VALUES ($1, 'user', $2)`, [userId, message]);
+        await pool.query(
+          `INSERT INTO chat_messages (user_id, role, content) VALUES ($1, 'assistant', $2)`,
+          [userId, MEDICAL_REDIRECT_RESPONSE]
+        );
+      }
+    } catch (e) {}
+    return res.json({ text: MEDICAL_REDIRECT_RESPONSE, medicalRedirect: true, streamed: false });
   }
 
   res.setHeader("Content-Type", "text/event-stream");
@@ -142,6 +187,9 @@ router.post("/api/chat/stream", async (req, res) => {
       } catch (e) {}
     }
 
+    // Track suggestion for later follow-up (runs asynchronously)
+    trackSuggestionIfPresent(userId, "web", message, fullText);
+
     // Check if message warrants an inline real video recommendation
     let suggestedVideo = null;
     if (isVideoWorthy(message)) {
@@ -161,7 +209,7 @@ router.post("/api/chat/stream", async (req, res) => {
   }
 });
 
-// POST /api/chat - non-streaming version with suggested video support
+// POST /api/chat - non-streaming version with medical check & suggestion tracking
 router.post("/api/chat", async (req, res) => {
   const { message, clientContext } = req.body;
   if (!message || typeof message !== "string" || message.trim().length === 0) {
@@ -170,6 +218,7 @@ router.post("/api/chat", async (req, res) => {
 
   const userId = await getOrCreateUserId(req);
 
+  // 1. Crisis check
   if (containsCrisisLanguage(message)) {
     try {
       if (userId) {
@@ -181,6 +230,20 @@ router.post("/api/chat", async (req, res) => {
       }
     } catch (e) {}
     return res.json({ ...CRISIS_RESPONSE, flaggedCrisis: true });
+  }
+
+  // 2. Medical symptom safety check
+  if (isMedicalSymptomQuestion(message)) {
+    try {
+      if (userId) {
+        await pool.query(`INSERT INTO chat_messages (user_id, role, content) VALUES ($1, 'user', $2)`, [userId, message]);
+        await pool.query(
+          `INSERT INTO chat_messages (user_id, role, content) VALUES ($1, 'assistant', $2)`,
+          [userId, MEDICAL_REDIRECT_RESPONSE]
+        );
+      }
+    } catch (e) {}
+    return res.json({ text: MEDICAL_REDIRECT_RESPONSE, medicalRedirect: true });
   }
 
   try {
@@ -207,6 +270,9 @@ router.post("/api/chat", async (req, res) => {
         );
       } catch (e) {}
     }
+
+    // Track suggestion for later follow-up
+    trackSuggestionIfPresent(userId, "web", message, reply.text);
 
     if (isVideoWorthy(message)) {
       try {

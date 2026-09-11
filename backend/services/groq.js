@@ -16,8 +16,29 @@ const BASE_SYSTEM_PROMPT =
   "students. Keep responses concise (2-4 sentences), calm, empathetic, and non-clinical. " +
   "You are not a therapist and should not attempt to diagnose. For topics like study techniques, exam stress, " +
   "sleep, or subject revision, be practical, and when helpful, provide structured bulleted notes or mention proven " +
-  "learning protocols (like Pomodoro 25/5, Feynman technique, Active Recall, or Box Breathing). " +
   "Use minimal markdown - **bold** for emphasis, concise bullet points for study notes. Keep formatting clean and supportive.";
+
+const CRISIS_KEYWORDS = [
+  "kill myself", "suicide", "end my life", "self harm", "self-harm",
+  "hurt myself", "want to die", "no reason to live", "can't go on",
+];
+
+function containsCrisisLanguage(text) {
+  if (!text || typeof text !== "string") return false;
+  const lower = text.toLowerCase();
+  return CRISIS_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
+const CRISIS_RESPONSE = {
+  text:
+    "It sounds like you're going through something really heavy right now, " +
+    "and I want to make sure you get support from someone who can really help. " +
+    "Please reach out to a crisis line right now — you don't have to handle this alone.",
+  crisisResources: [
+    { name: "24/7 Student Helpline", contact: "14416" },
+    { name: "Campus Counseling Center", contact: "See your Profile page for direct contact" },
+  ],
+};
 
 const GROQ_MODEL = "qwen/qwen3.8-27b";
 const FALLBACK_MODEL = "openai/gpt-oss-120b";
@@ -586,5 +607,7 @@ module.exports = {
   generatePersonalizedSuggestions,
   generateFollowupCoaching,
   parseSymptomsFromText,
+  containsCrisisLanguage,
+  CRISIS_RESPONSE,
 };
 

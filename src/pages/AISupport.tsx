@@ -14,6 +14,8 @@ import {
   Wrench,
   Headphones,
   Trash2,
+  HeartPulse,
+  AlertTriangle,
 } from 'lucide-react'
 import { getResourcesForFactors, VettedResource } from '../data/resources'
 import ChatMessageText from '../components/ChatMessageText'
@@ -36,6 +38,7 @@ interface Message {
   text: string
   time: string
   isCrisis?: boolean
+  medicalRedirect?: boolean
   inlineResource?: VettedResource
   suggestedVideo?: SuggestedVideo
 }
@@ -259,10 +262,12 @@ export default function AISupport() {
                   ...msg,
                   text: data.text || data.response || 'Please reach out to our emergency support.',
                   isCrisis: Boolean(data.flaggedCrisis),
+                  medicalRedirect: Boolean(data.medicalRedirect),
                 }
               : msg
           )
         )
+        setIsTyping(false)
         return
       }
 
@@ -596,9 +601,27 @@ export default function AISupport() {
               <div
                 style={{
                   maxWidth: '75%',
-                  background: isUser ? 'var(--color-primary)' : m.isCrisis ? 'var(--color-risk-high-bg)' : 'var(--color-surface)',
-                  color: isUser ? '#FFFFFF' : m.isCrisis ? 'var(--color-risk-high-text)' : 'var(--color-text-primary)',
-                  border: isUser ? 'none' : m.isCrisis ? '1.5px solid var(--color-risk-high-border)' : '1.5px solid var(--color-border)',
+                  background: isUser
+                    ? 'var(--color-primary)'
+                    : m.isCrisis
+                    ? 'var(--color-risk-high-bg)'
+                    : m.medicalRedirect
+                    ? 'var(--color-risk-moderate-bg)'
+                    : 'var(--color-surface)',
+                  color: isUser
+                    ? '#FFFFFF'
+                    : m.isCrisis
+                    ? 'var(--color-risk-high-text)'
+                    : m.medicalRedirect
+                    ? 'var(--color-risk-moderate-text)'
+                    : 'var(--color-text-primary)',
+                  border: isUser
+                    ? 'none'
+                    : m.isCrisis
+                    ? '1.5px solid var(--color-risk-high-border)'
+                    : m.medicalRedirect
+                    ? '1.5px solid var(--color-risk-moderate-border)'
+                    : '1.5px solid var(--color-border)',
                   borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                   padding: '14px 18px',
                   boxShadow: 'var(--shadow-sm)',
@@ -607,6 +630,24 @@ export default function AISupport() {
                   whiteSpace: 'pre-wrap',
                 }}
               >
+                {m.medicalRedirect && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      marginBottom: 10,
+                      paddingBottom: 8,
+                      borderBottom: '1px solid var(--color-risk-moderate-border)',
+                      color: 'var(--color-risk-moderate)',
+                      fontWeight: 700,
+                      fontSize: 13,
+                    }}
+                  >
+                    <HeartPulse size={16} />
+                    <span>Clinical Safety Redirect</span>
+                  </div>
+                )}
                 {m.text ? (
                   <ChatMessageText text={m.text} />
                 ) : (
@@ -885,6 +926,21 @@ export default function AISupport() {
             <Send size={16} />
           </button>
         </form>
+        <p
+          style={{
+            margin: '8px 0 0',
+            textAlign: 'center',
+            fontSize: 12,
+            color: 'var(--color-text-muted)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+        >
+          <Sparkles size={12} color="var(--color-accent)" />
+          <span>SAHARA remembers what it suggests and may check back in later, if you've enabled reminders in Profile.</span>
+        </p>
       </div>
     </div>
   )

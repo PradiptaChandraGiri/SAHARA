@@ -18,7 +18,7 @@ export default function WhatsAppSupport() {
   const [chatMessages, setChatMessages] = useState<Array<{ from: 'user' | 'bot'; text: string }>>([
     {
       from: 'bot',
-      text: "👋 *SAHARA WhatsApp Wellbeing Assistant*\n\nReply *'hi'* or *'checkin'* to start your 5-minute wellbeing intake, or ask for study/breathing guidance!",
+      text: "👋 *SAHARA WhatsApp Wellbeing Assistant*\n\nMessage SAHARA anytime — do a guided check-in, or just tell me what's on your mind and get a direct response. Type *'help'* anytime to see your options!",
     },
   ])
   const [input, setInput] = useState('')
@@ -110,7 +110,7 @@ export default function WhatsAppSupport() {
             </h1>
           </div>
           <p style={{ fontSize: 14.5, color: 'var(--color-text-muted)', margin: 0 }}>
-            Take your wellbeing check-ins, practice guided breathing, or get immediate helpline access directly on WhatsApp.
+            Message SAHARA anytime — do a guided check-in, or just tell it what's on your mind and get a direct response. Type 'help' anytime to see your options.
           </p>
         </div>
 
