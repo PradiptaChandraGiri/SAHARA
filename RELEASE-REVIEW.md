@@ -10,7 +10,7 @@
 
 Run npm ci, npm run build and npm run preview. The local site expects an API at port 8080. On Home, expand Import daily totals. Use date,steps,sleep_hours with ISO dates, one row per day. Try two days with 4000 and 6000 steps and 7 and 8 hours. Expect 5000 steps and 7.5 hours. Try duplicate dates and clear the panel.
 
-For Android run npx cap sync android and npx cap open android with the Android SDK installed. Minimum SDK increased from 24 to 26 for the plugin. Verify the merged manifest permits only reading steps among health permissions. On a Health Connect compatible phone enable step sharing in the source app, tap Read steps, grant access and compare the result with Health Connect. Test denial and revocation. No background sync or iOS build.
+For Android run npx cap sync android and npx cap open android with the Android SDK installed. Minimum SDK increased from 24 to 26 for the plugin. Verify the merged manifest permits only reading steps among health permissions. On a Health Connect compatible phone enable step sharing in the source app, tap Read steps, grant access and compare the result with Health Connect. Test denial and revocation. Enable optional refresh for 5-minute updates while the journal is visible. Test resuming the app and revoking access. No background sync or iOS build.
 
 ## Verification and remaining work
 
@@ -19,3 +19,10 @@ The public GET /api/health returned 200. This static response does not test Post
 Run node --test backend/health.test.js. Six synthetic cases passed. In sahara_backend run python -m pytest test_backend.py with scikit-learn 1.8.0. All five assets matched their Git LFS SHA-256 hashes. Seven tests passed after removing a duplicate health route and isolating test databases. Synthetic low, medium and high combined scores were 0.165, 0.445 and 0.800. No external accuracy study was performed.
 
 Express combines anxiety and academic strain. FastAPI combines anxiety with dropout probability. Their tiers are not interchangeable. The Express response now identifies formula fallback. Historical records lack provenance. Validate both pipelines on held-out representative data with consent, measure error and calibration by subgroup and have qualified reviewers assess suggestions and missed urgent cases before clinical use.
+
+
+## Production check and subsequent local fixes
+
+Vercel reported success for commit 14c3d9c. The homepage and /api/health returned 200. Without a session /api/auth/me and /api/notifications/preferences returned 401. The latest report route returned 200 and its handler returns null for guests. These checks do not verify signed-in workflows.
+
+That release can display hard-coded scores when submission fails or no report exists. Do not rely on those results. The subsequent local changes remove both fallbacks and label scoring sources. Run node tests/report.mjs to check report rendering. Confirm the new build is deployed before relying on these changes.

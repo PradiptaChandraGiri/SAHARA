@@ -141,6 +141,7 @@ const analyzingMessages = [
 
 export default function CheckIn({ onNavigate, onComplete }: CheckInProps) {
   const [step, setStep] = useState(1)
+  const [failed, setFailed] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [analyzeMsg, setAnalyzeMsg] = useState(0)
   const [validationError, setValidationError] = useState('')
@@ -243,6 +244,7 @@ export default function CheckIn({ onNavigate, onComplete }: CheckInProps) {
   }
 
   const handleAnalyze = async (formToSubmit = form) => {
+    setFailed(false)
     setAnalyzing(true)
     setAnalyzeMsg(0)
     const cycle = setInterval(() => {
@@ -262,6 +264,7 @@ export default function CheckIn({ onNavigate, onComplete }: CheckInProps) {
 
       const res = await fetch(`${API_BASE}/api/checkins`, {
         method: 'POST',
+        signal: AbortSignal.timeout(30000),
         headers,
         credentials: 'include',
         body: JSON.stringify({
@@ -285,14 +288,22 @@ export default function CheckIn({ onNavigate, onComplete }: CheckInProps) {
 
       if (res.ok) {
         const row = await res.json()
+        const scores = [row.overall_wellbeing, row.anxiety_signal, row.academic_strain]
+        if (!scores.every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) &&
+            Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100) ||
+            !['low', 'moderate', 'medium', 'high'].includes(row.risk_level)) {
+          throw new Error('Invalid check-in response')
+        }
         const resultData: CheckInData = {
+          id: row.id,
           riskScore: Number(row.overall_wellbeing),
           riskLevel: row.risk_level,
           anxietyRisk: Number(row.anxiety_signal),
           dropoutRisk: Number(row.academic_strain),
           factors: row.contributing_factors?.map((f: string) => f.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())) || [],
           timestamp: row.created_at,
-          isAiPredicted: true,
+          isAiPredicted: row.scoring_source === 'model_and_formula' ? true :
+            row.scoring_source === 'formula' ? false : undefined,
           sleepHours: Number(formToSubmit.sleepHours) || 6.0,
           examPressure: Number(formToSubmit.examPressure) ?? 5,
           studyHours: Number(formToSubmit.studyHours) || 4.0,
@@ -306,20 +317,17 @@ export default function CheckIn({ onNavigate, onComplete }: CheckInProps) {
     }
 
     clearInterval(cycle)
-    // Fallback scoring
-    const fallback: CheckInData = {
-      riskScore: 68,
-      riskLevel: 'high',
-      anxietyRisk: 72,
-      dropoutRisk: 64,
-      factors: ['High exam pressure', 'Low sleep hours'],
-      timestamp: new Date().toISOString(),
-      sleepHours: formToSubmit.sleepHours,
-      examPressure: formToSubmit.examPressure,
-      studyHours: formToSubmit.studyHours,
-    } as unknown as CheckInData
-    onComplete(fallback)
+    setAnalyzing(false)
+    setFailed(true)
   }
+
+  if (failed) return (
+    <section style={{ maxWidth: 580, margin: '48px auto', padding: 24 }}>
+      <h2 role="alert">Your result is unavailable</h2>
+      <p>We couldn’t confirm your check-in. Check your history before resubmitting to avoid a duplicate. Your answers are still in this form.</p>
+      <button onClick={() => setFailed(false)}>Return to my answers</button>
+    </section>
+  )
 
   if (analyzing) {
     return (

@@ -145,7 +145,7 @@ export default function App() {
     return (
       <Login
         onSuccess={() => {
-          setPage(getRoleLandingPage(user?.role))
+          setPage('home')
         }}
         onExploreGuest={() => {
           setGuestMode(true)

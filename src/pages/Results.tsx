@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import type { Page, CheckInData } from '../App'
 import RiskBadge from '../components/RiskBadge'
 import {
+  AlertTriangle,
   RotateCcw,
   Sparkles,
   ChevronDown,
@@ -160,19 +161,50 @@ function getResourceIcon(type: string) {
   }
 }
 
-const defaultData: CheckInData = {
-  riskScore: 68,
-  riskLevel: 'high',
-  anxietyRisk: 72,
-  dropoutRisk: 64,
-  factors: ['High exam pressure', 'Low sleep hours', 'High stress level'],
-  isAiPredicted: true,
-} as unknown as CheckInData
-
 import { API_BASE } from '../config'
 
 export default function Results({ data, onNavigate }: ResultsProps) {
   const [serverData, setServerData] = useState<any>(null)
+  const [loading, setLoading] = useState(!data)
+  useEffect(() => {
+    if (!data) {
+      fetch(`${API_BASE}/api/results/latest`, {
+        credentials: 'include', signal: AbortSignal.timeout(15000),
+        headers: localStorage.getItem('sahara_token') ? {Authorization: 'Bearer ' + localStorage.getItem('sahara_token')} : {}
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((row) => {
+          if (row) {
+            setServerData({
+              id: row.id,
+              riskScore: Number(row.overall_wellbeing ?? NaN),
+              anxietyRisk: Number(row.anxiety_signal ?? NaN),
+              dropoutRisk: Number(row.academic_strain ?? NaN),
+              riskLevel: row.risk_level,
+              factors: row.contributing_factors?.map((f: string) => f.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())) || [],
+              timestamp: row.created_at,
+            })
+          }
+        })
+        .catch(() => setServerData(null))
+        .finally(() => setLoading(false))
+    }
+  }, [data])
+
+  const d = data || serverData
+  if (!data && loading) return <p role="status">Checking for a report…</p>
+  if (!d || !['low','medium','moderate','high'].includes(d.riskLevel) ||
+      ![d.riskScore, d.anxietyRisk, d.dropoutRisk].every(v => Number.isFinite(v) && v >= 0 && v <= 100)) {
+    return <section style={{padding:32}}>
+      <h2>No report available</h2>
+      <p>Check your connection or complete a check-in to see your results.</p>
+      <button onClick={() => onNavigate('checkin')}>Start a check-in</button>
+    </section>
+  }
+  return <Report key={d.id || d.timestamp} d={d} onNavigate={onNavigate} />
+}
+
+function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: ResultsProps['onNavigate']}) {
   const [aiGuidance, setAiGuidance] = useState<AIGuidanceData | null>(null)
   const [isLoadingGuidance, setIsLoadingGuidance] = useState(false)
   const [activeActionModal, setActiveActionModal] = useState<DynamicAISuggestion | null>(null)
@@ -187,36 +219,13 @@ export default function Results({ data, onNavigate }: ResultsProps) {
   const [isSubmittingFollowup, setIsSubmittingFollowup] = useState(false)
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false)
 
-  useEffect(() => {
-    if (!data) {
-      fetch(`${API_BASE}/api/results/latest`, { credentials: 'include' })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((row) => {
-          if (row) {
-            setServerData({
-              id: row.id,
-              riskScore: Number(row.overall_wellbeing),
-              anxietyRisk: Number(row.anxiety_signal),
-              dropoutRisk: Number(row.academic_strain),
-              riskLevel: row.risk_level,
-              factors: row.contributing_factors?.map((f: string) => f.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())) || [],
-              timestamp: row.created_at,
-            })
-          }
-        })
-        .catch((err) => console.warn('Could not fetch latest result:', err))
-    }
-  }, [data])
-
-  const d = data || serverData || defaultData
-  const risk = (d.riskLevel || 'high').toLowerCase() as 'low' | 'medium' | 'high'
-
+  const risk = String(d.riskLevel) === 'moderate' ? 'medium' : d.riskLevel
   const riskColor = risk === 'high' ? '#EA580C' : risk === 'medium' ? '#D97706' : '#16A34A'
 
-  const overallScore = d.riskScore ?? 68
-  const anxietyScore = d.anxietyRisk ?? Math.min(overallScore + 4, 95)
-  const dropoutScore = d.dropoutRisk ?? Math.max(overallScore - 6, 8)
-  const factors = d.factors && d.factors.length > 0 ? d.factors : ['High exam pressure', 'Low sleep hours']
+  const overallScore = d.riskScore
+  const anxietyScore = d.anxietyRisk
+  const dropoutScore = d.dropoutRisk
+  const factors = d.factors || []
 
   // Fetch real, AI-curated YouTube video suggestions
   useEffect(() => {
@@ -225,7 +234,7 @@ export default function Results({ data, onNavigate }: ResultsProps) {
 
     const fetchVideos = async () => {
       try {
-        const id = d.id || serverData?.id
+        const id = d.id
         let res: Response | null = null
         if (id) {
           res = await fetch(`${API_BASE}/api/results/${id}/videos`, { credentials: 'include' })
@@ -255,7 +264,7 @@ export default function Results({ data, onNavigate }: ResultsProps) {
     return () => {
       isCancelled = true
     }
-  }, [d.id, serverData?.id, JSON.stringify(factors)])
+  }, [d.id, JSON.stringify(factors)])
 
   const [guidanceNotice, setGuidanceNotice] = useState<string | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
@@ -308,7 +317,7 @@ export default function Results({ data, onNavigate }: ResultsProps) {
     loadGuidance()
   }, [overallScore, anxietyScore, dropoutScore, risk])
 
-  const primaryConcern = factors[0] || 'academic strain'
+  const primaryConcern = factors[0]
 
   const quickReplyOptions = [
     'Too much coursework',
@@ -394,7 +403,7 @@ export default function Results({ data, onNavigate }: ResultsProps) {
                 }}
               >
                 <Sparkles size={12} />
-                <span>AI Evaluated</span>
+                <span>{d.isAiPredicted === true ? 'Model + formula' : d.isAiPredicted === false ? 'Formula estimate' : 'Scoring source unavailable'}</span>
               </span>
             </div>
             <p style={{ fontSize: 14.5, color: 'var(--color-text-muted)', margin: 0 }}>
@@ -877,7 +886,7 @@ export default function Results({ data, onNavigate }: ResultsProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <MessageCircle size={20} color="#0F766E" />
             <h3 style={{ fontSize: 17, fontWeight: 700, color: '#115E59', margin: 0 }}>
-              We noticed your {primaryConcern.toLowerCase()} is elevated. Want to tell us what's going on?
+              What would you like to discuss{primaryConcern ? ' about ' + primaryConcern.toLowerCase() : ''}?
             </h3>
           </div>
           <p style={{ fontSize: 13.5, color: '#0F766E', margin: '0 0 16px', lineHeight: 1.5 }}>

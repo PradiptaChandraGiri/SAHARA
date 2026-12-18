@@ -1,37 +1,90 @@
 import { Capacitor } from "@capacitor/core"
-import { useState } from "react"
+
+import { useState, useEffect, useRef } from "react"
 
 export default function DeviceSteps() {
   const [status, setStatus] = useState("")
+
   const [busy, setBusy] = useState(false)
+
+  const [automatic, setAutomatic] = useState(false)
+
+  const pending = useRef(false)
+
+  useEffect(() => {
+    if (!automatic) return
+
+    function refresh() {
+      if (document.visibilityState === "visible") void readToday(false)
+    }
+
+    const timer = window.setInterval(refresh, 300000)
+
+    document.addEventListener("visibilitychange", refresh)
+
+    return () => {
+      window.clearInterval(timer)
+
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [automatic])
+
   if (Capacitor.getPlatform() !== "android") return null
-  async function readToday() {
+
+  async function readToday(prompt: boolean) {
+    if (pending.current) return
+
+    pending.current = true
+
     setBusy(true)
+
     setStatus("")
+
     try {
       const { Health } = await import("@capgo/capacitor-health")
+
       if (!(await Health.isAvailable()).available) {
+        setAutomatic(false)
+
         setStatus("Install or update Health Connect, then try again.")
+
         return
       }
-      const access = await Health.requestAuthorization({ read: ["steps"] })
+
+      const access = prompt
+        ? await Health.requestAuthorization({ read: ["steps"] })
+        : await Health.checkAuthorization({ read: ["steps"] })
+
       if (!access.readAuthorized.includes("steps")) {
+        setAutomatic(false)
+
         setStatus(
           "Read access unavailable. Check Health Connect app permissions.",
         )
+
         return
       }
+
       const end = new Date()
+
       const start = new Date(end)
+
       start.setHours(0, 0, 0, 0)
+
       const { samples } = await Health.queryAggregated({
         dataType: "steps",
+
         aggregation: "sum",
+
         bucket: "day",
+
         startDate: start.toISOString(),
+
         endDate: end.toISOString(),
       })
+
       const total = samples.reduce((n, s) => n + s.value, 0)
+
       setStatus(
         samples.length && Number.isSafeInteger(total) && total >= 0
           ? total.toLocaleString() +
@@ -40,20 +93,39 @@ export default function DeviceSteps() {
           : "No usable step data. Check that your tracking app shares steps with Health Connect.",
       )
     } catch {
+      setAutomatic(false)
+
       setStatus("Could not read steps. Check Health Connect and try again.")
     } finally {
+      pending.current = false
+
       setBusy(false)
     }
   }
+
   return (
     <div>
       <p>
         Allow read-only access to show today’s steps here. Each refresh reads
         once. Revoke access in Health Connect → App permissions.
       </p>
-      <button disabled={busy} onClick={readToday}>
+      <button disabled={busy} onClick={() => readToday(true)}>
         {busy ? "Reading…" : "Read steps from Health Connect"}
       </button>
+      <label>
+        <input
+          type="checkbox"
+          checked={automatic}
+          disabled={busy}
+          onChange={(e) => {
+            setAutomatic(e.target.checked)
+
+            if (e.target.checked) void readToday(true)
+          }}
+        />
+        Refresh every 5 minutes while this panel is open and when returning to
+        the app. Leaving this page stops refresh.
+      </label>
       <output>{status}</output>
       {status && <button onClick={() => setStatus("")}>Dismiss</button>}
     </div>
