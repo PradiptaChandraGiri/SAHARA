@@ -15,10 +15,11 @@ const icon = (d: string) => (
 )
 
 const studentNav: { page: Page; label: string; icon: ReactNode }[] = [
-  { page: 'student-dashboard', label: 'My Dashboard', icon: icon('M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z') },
-  { page: 'checkin', label: 'Take Check-in', icon: icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11') },
+  { page: 'student-dashboard', label: 'Today', icon: icon('M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z') },
+  { page: 'health', label: 'Health', icon: icon('M3 12h5l3-7 4 14 3-7h4') },
+  { page: 'checkin', label: 'Check-in', icon: icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11') },
   { page: 'results', label: 'My Results', icon: icon('M22 12 18 12 15 21 9 3 6 12 2 12') },
-  { page: 'ai-support', label: 'AI Support', icon: icon('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z') },
+  { page: 'support', label: 'Support', icon: icon('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z') },
   { page: 'whatsapp', label: 'WhatsApp Bot', icon: icon('M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.64 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z') },
   { page: 'profile', label: 'My Profile', icon: icon('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z') },
 ]
@@ -90,12 +91,12 @@ export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
       {/* Nav */}
       <nav style={{ flex: 1, padding: '14px 10px', overflowY: 'auto' }}>
         <div style={sectionLabel}>
-          {role === 'admin' ? 'Institutional Administration' : role === 'counselor' ? 'Clinical Triage' : 'Student Portal'}
+          {role === 'admin' ? 'Institutional Administration' : role === 'counselor' ? 'Clinical Triage' : 'My day'}
         </div>
         {currentNav.map(item => (
           <NavButton
             key={item.page}
-            item={item}
+            item={!user && item.page === 'profile' ? {...item, page:'login', label:'Sign in'} : item}
             active={
               currentPage === item.page ||
               (item.page === 'counselor' && currentPage === 'student-profile')
@@ -114,7 +115,7 @@ export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
               onNavigate={onNavigate}
             />
             <NavButton
-              item={{ page: 'checkin', label: 'Take Check-in', icon: icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11') }}
+              item={{ page: 'checkin', label: 'Check-in', icon: icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11') }}
               active={currentPage === 'checkin'}
               onNavigate={onNavigate}
             />
@@ -132,10 +133,10 @@ export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
           }}>{initials}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {user?.name || 'Guest Explorer'}
+              {user?.name || 'Guest'}
             </div>
             <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textTransform: 'capitalize' }}>
-              {user ? user.role : 'Unauthenticated'}
+              {user ? user.role : 'This session'}
             </div>
           </div>
           {user ? (

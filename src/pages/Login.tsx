@@ -126,21 +126,20 @@ export default function Login({ onSuccess, onExploreGuest }: LoginProps) {
           >
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-accent)' }} />
             <span style={{ fontSize: 12.5, color: 'var(--color-accent)', fontWeight: 600 }}>
-              Institutional Student Wellbeing &amp; Early-Warning
+              Student wellbeing
             </span>
           </div>
           <h1 className="login-brand-title" style={{ color: '#FFFFFF', fontSize: 36, fontWeight: 800, lineHeight: 1.25, marginBottom: 16, letterSpacing: '-0.02em' }}>
-            Early signs, caught at first light.
+            A pause between classes.
           </h1>
           <p className="login-brand-subtitle" style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, lineHeight: 1.7 }}>
-            A unified early-warning system for student wellbeing and academic risk —
-            connecting students, faculty mentors, and counselors before challenges escalate.
+            Keep a note of how you feel, make sense of your week, or find someone to talk to.
           </p>
         </div>
 
         <div className="login-brand-footer" style={{ position: 'relative', zIndex: 1, fontSize: 12.5, color: 'rgba(255,255,255,0.65)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>Confidential &amp; Anonymized by Default</span>
-          <span>Institutional Single Sign-On</span>
+          <span>Made for campus life</span>
+          <span></span>
         </div>
       </div>
 
@@ -157,7 +156,7 @@ export default function Login({ onSuccess, onExploreGuest }: LoginProps) {
               Sign in to SAHARA
             </h2>
             <p style={{ fontSize: 14, color: 'var(--color-text-muted)', lineHeight: 1.55, margin: 0 }}>
-              Continue with your verified Google or GitHub account. Your institutional role (Student, Counselor, or Admin) will be automatically recognized.
+              Use your university account to open your dashboard.
             </p>
           </div>
 
@@ -212,14 +211,14 @@ export default function Login({ onSuccess, onExploreGuest }: LoginProps) {
             padding: '14px 16px', border: '1px solid var(--color-border)', marginBottom: 28,
           }}>
             <p style={{ fontSize: 12.5, color: 'var(--color-primary)', margin: 0, lineHeight: 1.5 }}>
-              🔒 <strong>We only use your account to sign you in securely:</strong> Student check-ins are pseudonymized with cryptographic IDs (e.g., <code>STU-XXXXXX</code>) to protect individual privacy by default.
+              You can try the mood journal and one-minute break without signing in.
             </p>
           </div>
 
           {/* Distinct Guest / Preview Section */}
           <div style={{ borderTop: '1px solid var(--color-border-subtle)', paddingTop: 20, textAlign: 'center' }}>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 10 }}>
-              Need to test or preview without an account?
+              Just taking a look?
             </p>
             <button
               type="button"
@@ -230,7 +229,7 @@ export default function Login({ onSuccess, onExploreGuest }: LoginProps) {
                 padding: '4px 8px',
               }}
             >
-              Explore platform as Guest →
+              Continue as a guest →
             </button>
           </div>
 

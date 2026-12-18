@@ -1,0 +1,65 @@
+.today{max-width:916px;margin:auto;padding:clamp(16px,4vw,42px) clamp(14px,3vw,32px) 128px;color:var(--color-text-primary);font:15px/1.55 'Public Sans',system-ui,sans-serif}
+.today h1,.today h2,.today h3,.today p{margin:0}
+.today h1{font:500 clamp(30px,4vw,43px)/1.16 Fraunces,Georgia,serif;letter-spacing:-.03em;margin:8px 0}
+.today h2{font:500 clamp(22px,3vw,28px)/1.25 Fraunces,Georgia,serif;letter-spacing:-.02em}
+.today h3{display:flex;align-items:center;gap:7px;font:650 15px/1.35 'Public Sans',sans-serif}
+.today p,.today small{color:var(--color-text-secondary)}
+.today small{font-size:12px}
+.today button,.today a{cursor:pointer;color:inherit;font:inherit;background:none;border:0;text-decoration:none;min-height:44px}
+.today :focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}
+.dawn{position:relative;overflow:hidden;border-radius:24px 24px 0 0;background:#e2efe5;color:#133f3e;padding:clamp(20px,3vw,34px)}
+.dawn svg{position:absolute;width:40%;bottom:0;right:0}
+.dawn div{position:relative;width:70%;overflow-wrap:anywhere}
+.dawn p,.dawn small{color:#315d54}
+.dawn small{font-weight:600;letter-spacing:.04em}
+.moodbox,.pause,.support-list,.today .quick button{background:var(--color-surface);border:1px solid var(--color-border)}
+.moodbox{border-radius:0 0 24px 24px;padding:clamp(16px,3vw,30px)}
+.faces,.days,.quick{display:grid;gap:8px}
+.faces{grid-template-columns:repeat(5,1fr);margin:18px 0}
+.today .faces button,.today .days button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;gap:6px;padding:7px 0;border-radius:14px;font-weight:550;min-width:0}
+.faces span,.days span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#233f38}
+.today button[aria-pressed=true],.today .faces button:hover,.today .days button:hover{box-shadow:inset 0 0 0 2px var(--color-primary);background:#67aa9015}
+.weekhead,.pause{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.weekhead{padding-top:18px;border-top:1px solid var(--color-border)}
+.days{grid-template-columns:repeat(7,1fr);margin:10px 0}
+.today .days button{font-size:12px}
+.days span{width:30px;height:30px;background:var(--color-background);color:inherit}
+.today .moodbox details,.memo{font-size:13px;line-height:1.6}
+.today summary{cursor:pointer;font-weight:600;color:var(--color-primary);padding:8px 0}
+.moodbox details label{display:block;margin-top:10px}
+.today .moodbox details button,.today .memo button{color:var(--color-primary);text-decoration:underline;margin-right:16px}
+.memo textarea{display:block;box-sizing:border-box;border:1px solid var(--color-border);line-height:1.45;font-family:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;margin-top:6px;background:var(--color-background);color:inherit}
+.quick{grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0;gap:12px}
+.today .quick button,.today .pause button,.today .support-list>*{display:flex;gap:9px;align-items:center;border-radius:16px;font-size:14px;padding:17px;font-weight:650;text-align:left}
+.quick svg{width:20px;flex-shrink:0}
+.quick svg:last-child{margin-left:auto;width:16px}
+.today .quick button:first-child,.today .pause button{background:#075d57;color:white}
+.today .quick button:hover,.today .support-list>*:hover{box-shadow:0 3px 10px #19594e20;transform:translateY(-1px)}
+.pause,.support-list{margin:18px 0;border-radius:18px;padding:20px}
+.pause div{flex:1}
+.pause p{font-size:13px;margin-top:4px}
+.today .pause button{white-space:nowrap;padding:10px 16px;border-radius:40px}
+.today .support-list>*{width:100%;justify-content:space-between;flex-wrap:wrap;padding:14px 6px;border-bottom:1px solid var(--color-border);border-radius:0}
+.today .support-list>*:last-child{border-bottom:none}
+.today .support-list small{font-weight:400}
+.today .health-panel{margin-top:20px}
+[data-theme=dark] .dawn{background:#163f40;color:#f5f7eb}
+[data-theme=dark] .dawn :is(small,p){color:#daece8}
+@media(max-width:690px){
+.quick{grid-template-columns:1fr;gap:8px}
+.today .quick button{padding:13px 16px}
+.faces,.days{gap:3px}
+.faces span{width:38px;height:38px}
+.faces svg{width:25px}
+.today .faces button{font-size:12px}
+.dawn div{width:86%}
+.dawn svg{width:34%}
+.dawn p{width:80%;font-size:13px}
+.pause{padding:15px;gap:8px}
+.pause>svg{display:none}
+.weekhead{flex-wrap:wrap;gap:5px}
+.mobile-bottom-nav button{flex:1;min-width:0;min-height:48px;padding:5px 1px!important}
+.mobile-bottom-nav{padding:5px 4px max(5px,env(safe-area-inset-bottom))!important}
+.today .health-panel div{overflow-wrap:anywhere}
+}
+@media(max-width:480px){.today .pause{padding-right:62px;flex-wrap:wrap}.today .pause div{min-width:120px}.today .quick button{padding-right:64px}.today .support-list>*{padding-right:36px}.today .health-panel{padding:14px}}

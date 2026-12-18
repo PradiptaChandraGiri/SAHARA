@@ -41,4 +41,11 @@ try {
  assert.equal(describeSample({dataType:'oxygenSaturation',value:105}),null)
  assert.equal(describeSample({dataType:'heartRate',value:85}),'85 bpm')
  console.log('Workout and native sample checks passed')
+ const {default:Today,recentDays}=await server.ssrLoadModule('/src/components/Today.tsx')
+ const home=renderToStaticMarkup(createElement(Today,{go:()=>{}}))
+ assert(home.includes('How are you feeling today?'))
+ assert(home.includes('This tab only'))
+ assert.equal(recentDays(new Date(2026,0,1))[0].getDate(),26)
+ assert.equal(recentDays(new Date(2026,0,1))[6].getDate(),1)
+ console.log('Today and week rollover checks passed')
 }finally{await server.close()}

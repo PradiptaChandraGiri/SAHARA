@@ -128,7 +128,7 @@ function CircleGauge({
             flexDirection: 'column',
           }}
         >
-          <span style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-text-primary)' }}>{value}%</span>
+          <span style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-text-primary)' }}>{value}</span>
         </div>
       </div>
       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 4 }}>{label}</div>
@@ -290,9 +290,9 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
       .then(async (res) => {
         if (!res.ok) {
           if (res.status === 429) {
-            setGuidanceNotice('SAHARA AI reached a transient rate limit. Displaying verified high-yield protocols.')
+            setGuidanceNotice('Personalized suggestions are unavailable. Showing general ideas.')
           } else {
-            setGuidanceNotice('Having trouble connecting to SAHARA AI. Displaying verified recovery protocols.')
+            setGuidanceNotice('Personalized suggestions are unavailable. Showing general ideas.')
           }
           return res.json().catch(() => null)
         }
@@ -302,12 +302,12 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
         if (guidanceData) {
           setAiGuidance(guidanceData)
           if (guidanceData.isFallback) {
-            setGuidanceNotice('⚡ High-Yield Resilience & Pacing Protocols Active')
+            setGuidanceNotice('Personalized suggestions are unavailable. Showing general ideas.')
           }
         }
       })
       .catch(() => {
-        setGuidanceNotice('Live AI connectivity limited. Displaying verified recovery protocols.')
+            setGuidanceNotice('Personalized suggestions are unavailable. Showing general ideas.')
       })
       .finally(() => setIsLoadingGuidance(false))
   }
@@ -387,7 +387,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
               <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--color-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                Your Wellbeing Snapshot
+                Your check-in
               </h1>
               <span
                 style={{
@@ -407,7 +407,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
               </span>
             </div>
             <p style={{ fontSize: 14.5, color: 'var(--color-text-muted)', margin: 0 }}>
-              Evaluated on {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · Personalized for your current semester load
+              {d.timestamp ? new Date(d.timestamp).toLocaleDateString() : 'Date unavailable'} · Scores are estimates out of 100. Higher scores indicate more strain.
             </p>
           </div>
 
@@ -418,7 +418,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
               style={{ padding: '8px 14px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               <FileText size={14} color="var(--color-primary)" />
-              <span>Export Clinical Summary</span>
+              <span>Print or save report</span>
             </button>
 
             <button
@@ -435,8 +435,8 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
         {/* Clinical Triage & Urgency Assessment (Ada Health / Clinical Standard) */}
         <div
           style={{
-            background: overallScore > 65 ? 'var(--color-risk-high-bg)' : overallScore > 40 ? 'var(--color-risk-moderate-bg)' : 'var(--color-risk-low-bg)',
-            border: `1.5px solid ${overallScore > 65 ? 'var(--color-risk-high-border)' : overallScore > 40 ? 'var(--color-risk-moderate-border)' : 'var(--color-risk-low-border)'}`,
+            background: risk === 'high' ? 'var(--color-risk-high-bg)' : risk === 'medium' ? 'var(--color-risk-moderate-bg)' : 'var(--color-risk-low-bg)',
+            border: `1.5px solid ${risk === 'high' ? 'var(--color-risk-high-border)' : risk === 'medium' ? 'var(--color-risk-moderate-border)' : 'var(--color-risk-low-border)'}`,
             borderRadius: 12,
             padding: '14px 20px',
             marginBottom: 20,
@@ -453,24 +453,24 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
                 width: 10,
                 height: 10,
                 borderRadius: '50%',
-                background: overallScore > 65 ? 'var(--color-risk-high)' : overallScore > 40 ? 'var(--color-risk-moderate)' : 'var(--color-risk-low)',
+                background: risk === 'high' ? 'var(--color-risk-high)' : risk === 'medium' ? 'var(--color-risk-moderate)' : 'var(--color-risk-low)',
               }}
             />
             <div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: overallScore > 65 ? 'var(--color-risk-high-text)' : overallScore > 40 ? 'var(--color-risk-moderate-text)' : 'var(--color-risk-low-text)', textTransform: 'uppercase' }}>
-                Clinical Triage Level: Tier {overallScore > 65 ? '3 — Priority Counselor Handover' : overallScore > 40 ? '2 — Guided Somatic & Study Protocol' : '1 — Routine Wellbeing Maintenance'}
+              <div style={{ fontSize: 13, fontWeight: 800, color: risk === 'high' ? 'var(--color-risk-high-text)' : risk === 'medium' ? 'var(--color-risk-moderate-text)' : 'var(--color-risk-low-text)', textTransform: 'uppercase' }}>
+                {risk === 'high' ? 'You may need extra support' : risk === 'medium' ? 'Make some space for a break' : 'Keep what works for you'}
               </div>
-              <div style={{ fontSize: 12.5, color: overallScore > 65 ? 'var(--color-risk-high-text)' : overallScore > 40 ? 'var(--color-risk-moderate-text)' : 'var(--color-risk-low-text)', opacity: 0.9 }}>
-                {overallScore > 65
-                  ? 'Elevated acute strain detected. Reviewing this clinical summary with a campus counselor or calling 14416 is strongly encouraged.'
-                  : overallScore > 40
-                  ? 'Moderate academic strain identified. The targeted sleep optimization & 25/5 focus protocols below will provide rapid relief.'
-                  : 'Positive coping indicators. Continue standard sleep hygiene and routine academic pacing.'}
+              <div style={{ fontSize: 12.5, color: risk === 'high' ? 'var(--color-risk-high-text)' : risk === 'medium' ? 'var(--color-risk-moderate-text)' : 'var(--color-risk-low-text)', opacity: 0.9 }}>
+                {risk === 'high'
+                  ? 'Consider talking to a campus counselor about what has been difficult lately.'
+                  : risk === 'medium'
+                  ? 'Which part of this week feels hardest? Try breaking the next assignment into smaller steps.'
+                  : 'Think of one routine you would like to keep this week.'}
               </div>
             </div>
           </div>
 
-          {overallScore > 65 && (
+          {risk === 'high' && (
             <a
               href="tel:14416"
               style={{
@@ -520,21 +520,21 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
           >
             <CircleGauge
               value={overallScore}
-              label="Overall Wellbeing"
-              color={overallScore > 65 ? '#EA580C' : overallScore > 40 ? '#D97706' : '#16A34A'}
-              plainMeaning="Your combined physiological and academic strain index. Lower is healthier."
+              label="Overall strain"
+              color={risk === 'high' ? '#EA580C' : risk === 'medium' ? '#D97706' : '#16A34A'}
+              plainMeaning="A summary of both signals below."
             />
             <CircleGauge
               value={anxietyScore}
               label="Anxiety Signal"
               color={anxietyScore > 65 ? '#EA580C' : anxietyScore > 40 ? '#D97706' : '#16A34A'}
-              plainMeaning="Acute nervous-system pressure, driven by exam timing, sleep deficit, and perceived demands."
+              plainMeaning="An estimate based on your answers."
             />
             <CircleGauge
               value={dropoutScore}
               label="Academic Strain"
               color={dropoutScore > 65 ? '#EA580C' : dropoutScore > 40 ? '#D97706' : '#16A34A'}
-              plainMeaning="Risk of study fatigue or coursework burnout over the upcoming term."
+              plainMeaning="Based on exam pressure and academic performance."
             />
           </div>
 
@@ -579,7 +579,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
                   border: '1px solid #E2E8F0',
                 }}
               >
-                Evaluated via dual Random Forest model inference (regression for psychological anxiety index + classification for academic retention risk), fused into a weighted early-warning indicator. Anonymized per student privacy standards.
+                These scores summarize your check-in answers. They cannot diagnose a condition or predict whether you will finish your degree.
               </div>
             )}
           </div>
@@ -611,13 +611,13 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
               <Sparkles size={16} color="#FDE047" />
             </div>
             <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#FFFFFF' }}>
-              SAHARA AI Recovery Synthesis
+              What might help today
             </h3>
           </div>
 
           <p style={{ fontSize: 14.5, lineHeight: 1.6, margin: '0 0 14px', color: '#E0F2F1' }}>
             {aiGuidance?.aiSynthesis ||
-              'Your evaluation highlights elevated exam pressure combined with sleep adjustments. Rebalancing short study sprints with targeted restorative breaks provides your highest leverage recovery this week.'}
+              'Choose one small task for today. If you feel stuck, try talking it through with someone you trust.'}
           </p>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -638,7 +638,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
                 transition: 'transform 0.15s ease',
               }}
             >
-              <span>Explore Personalized Strategy in AI Chat</span>
+              <span>Talk it through with AI</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -827,7 +827,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
                           </span>
                           <span style={{ fontSize: 11, color: 'var(--color-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <Video size={12} />
-                            <span>Verified Video</span>
+                            <span>Video</span>
                           </span>
                         </div>
 
@@ -1416,7 +1416,7 @@ function Report({d, onNavigate}: {d: CheckInData & {id?: string}, onNavigate: Re
                     textDecoration: 'underline',
                   }}
                 >
-                  <span>Ask SAHARA AI to Explain This Protocol →</span>
+                  <span>Ask SAHARA AI about this step →</span>
                 </button>
 
                 <button

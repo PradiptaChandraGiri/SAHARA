@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useAuth } from './context/AuthContext'
 import Sidebar from './components/Sidebar'
 import MobileNav from './components/MobileNav'
-import Home from './pages/Home'
+import { Support } from './components/Today'
+import HealthJournal from './components/HealthJournal'
 import StudentDashboard from './pages/StudentDashboard'
 import CheckIn from './pages/CheckIn'
 import Results from './pages/Results'
@@ -18,6 +19,8 @@ import InstallAppBanner from './components/InstallAppBanner'
 import ErrorBoundary from './components/ErrorBoundary'
 
 export type Page =
+  | 'health'
+  | 'support'
   | 'home'
   | 'login'
   | 'student-dashboard'
@@ -63,6 +66,10 @@ export default function App() {
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
   const [studentStatuses, setStudentStatuses] = useState<Record<string, string>>({})
 
+  useEffect(() => {
+    document.querySelector('main')?.scrollTo(0,0)
+  }, [page])
+  useEffect(() => { setCheckInData(null) }, [user?.id])
   // Auto-route on login by role
   const getRoleLandingPage = (userRole?: string): Page => {
     if (userRole === 'admin') return 'admin'
@@ -103,15 +110,12 @@ export default function App() {
       return
     }
 
-    setPage(p)
+    setPage(p === 'home' ? 'student-dashboard' : p)
     window.scrollTo(0, 0)
   }
 
   const handleCheckInComplete = (data: CheckInData) => {
-    const anxietyRisk = Math.min(Math.round(data.riskScore * 1.05), 95)
-    const dropoutRisk = Math.max(Math.round(data.riskScore * 0.92), 5)
-    const enriched = { ...data, anxietyRisk, dropoutRisk, timestamp: new Date().toISOString() }
-    setCheckInData(enriched)
+    setCheckInData(data)
     setPage('results')
     window.scrollTo(0, 0)
   }
@@ -149,7 +153,7 @@ export default function App() {
         }}
         onExploreGuest={() => {
           setGuestMode(true)
-          setPage('home')
+          setPage('student-dashboard')
         }}
       />
     )
@@ -161,7 +165,7 @@ export default function App() {
         onSuccess={() => setPage(getRoleLandingPage(user?.role))}
         onExploreGuest={() => {
           setGuestMode(true)
-          setPage('home')
+          setPage('student-dashboard')
         }}
       />
     )
@@ -177,14 +181,17 @@ export default function App() {
 
         <main className="mobile-main-container" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
           <ErrorBoundary fallbackTitle="Could not load page view">
-            {/* Logged-out Visitor Home */}
-            {page === 'home' && <Home onNavigate={navigate} />}
-
-            {/* Student Dashboard */}
-            {page === 'student-dashboard' && (
-              <StudentDashboard onNavigate={navigate} lastCheckInData={checkInData} />
+            {(guestMode || user?.role === 'student' || page === 'student-dashboard' || page === 'home') && (
+              <div hidden={page !== 'student-dashboard' && page !== 'home'}>
+                <StudentDashboard key={user?.id || 'guest'} onNavigate={navigate} lastCheckInData={checkInData} />
+              </div>
             )}
-
+            {page === 'health' && <div className="today">
+              <h1>Your health</h1>
+              <p>Track sleep and steps, connect your apps or review this week.</p>
+              <HealthJournal key={user?.id} profile={() => navigate(user ? 'profile' : 'login')} />
+            </div>}
+            {page === 'support' && <Support go={navigate} />}
             {page === 'checkin' && <CheckIn onNavigate={navigate} onComplete={handleCheckInComplete} />}
             {page === 'results' && <Results data={checkInData} onNavigate={navigate} />}
             {page === 'ai-support' && <AISupport />}

@@ -39,7 +39,9 @@ export default function MobileNav({ currentPage, onNavigate }: MobileNavProps) {
       case 'home':
         return 'SAHARA'
       case 'student-dashboard':
-        return 'Dashboard'
+        return 'Today'
+      case 'health': return 'Health'
+      case 'support': return 'Support'
       case 'checkin':
         return 'Wellbeing Check-in'
       case 'results':
@@ -113,29 +115,6 @@ export default function MobileNav({ currentPage, onNavigate }: MobileNavProps) {
 
         {/* Right: Sign In button (if guest) + Theme Toggle & Hamburger */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {!user && (
-            <button
-              type="button"
-              onClick={() => handleNav('login')}
-              style={{
-                background: 'var(--color-primary)',
-                color: '#FFFFFF',
-                border: 'none',
-                borderRadius: 8,
-                padding: '6px 12px',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                boxShadow: 'var(--shadow-sm)',
-              }}
-            >
-              <LogIn size={13} />
-              <span>Sign In</span>
-            </button>
-          )}
           <ThemeToggle variant="compact" />
           <button
             type="button"
@@ -237,7 +216,8 @@ export default function MobileNav({ currentPage, onNavigate }: MobileNavProps) {
               </span>
 
               {[
-                { id: 'student-dashboard', label: 'My Dashboard', icon: <HomeIcon size={18} /> },
+                { id: 'student-dashboard', label: 'Today', icon: <HomeIcon size={18} /> },
+          { id: 'health', label: 'Health', icon: <HeartPulse size={18} /> },
                 { id: 'checkin', label: 'Take Check-in', icon: <Activity size={18} /> },
                 { id: 'results', label: 'My Results', icon: <Award size={18} /> },
                 { id: 'ai-support', label: 'AI Support Chat', icon: <MessageSquare size={18} /> },
@@ -437,13 +417,15 @@ export default function MobileNav({ currentPage, onNavigate }: MobileNavProps) {
         className="mobile-bottom-nav"
       >
         {[
-          { id: 'student-dashboard', label: 'Dashboard', icon: <HomeIcon size={20} /> },
+          { id: 'student-dashboard', label: 'Today', icon: <HomeIcon size={20} /> },
+          { id: 'health', label: 'Health', icon: <HeartPulse size={20} /> },
           { id: 'checkin', label: 'Check-in', icon: <Activity size={20} /> },
-          { id: 'ai-support', label: 'AI Support', icon: <MessageSquare size={20} /> },
+          { id: 'support', label: 'Support', icon: <MessageSquare size={20} /> },
           { id: user ? 'profile' : 'login', label: user ? 'Profile' : 'Sign In', icon: user ? <User size={20} /> : <LogIn size={20} /> },
         ].map((btn) => (
           <button
             key={btn.id}
+            aria-current={currentPage === btn.id ? 'page' : undefined}
             onClick={() => handleNav(btn.id as Page)}
             style={{
               display: 'flex',
