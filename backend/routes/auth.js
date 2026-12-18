@@ -259,4 +259,11 @@ const handleMe = async (req, res) => {
 router.get("/auth/me", handleMe);
 router.get("/api/auth/me", handleMe);
 
+// Public OAuth client identifier only. Health consent is separate from sign-in.
+router.get("/api/auth/health-client", (req, res) => {
+  const clientId = process.env.GOOGLE_HEALTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "";
+  if (!clientId.endsWith(".apps.googleusercontent.com")) return res.sendStatus(503);
+  res.json({ clientId });
+});
+
 module.exports = router;

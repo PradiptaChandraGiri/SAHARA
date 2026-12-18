@@ -20,4 +20,10 @@ try {
  assert(summary([...days,{date:'2025-12-31',sleep:7,steps:0}])[3].includes('zero steps'))
  assert(renderToStaticMarkup(createElement(WeeklyReport,{week:days})).includes('Download weekly report'))
  console.log('Weekly report checks passed')
+ const {dailySteps,civil,default:HealthApps}=await server.ssrLoadModule('/src/components/HealthApps.tsx')
+ const date=new Date(2026,0,1,12)
+ assert.deepEqual(civil(-1,date).date,{year:2025,month:12,day:31})
+ assert.deepEqual(dailySteps([{civilStartTime:civil(-1,date)},{civilStartTime:civil(0,date),steps:{countSum:'0'}},{civilStartTime:civil(-2,date),steps:{countSum:'3241'}}]),[{day:'2026-01-01',count:0},{day:'2025-12-30',count:3241}])
+ assert(renderToStaticMarkup(createElement(HealthApps,{choose:()=>{}})).includes('Connect health apps'))
+ console.log('Google Health checks passed')
 }finally{await server.close()}

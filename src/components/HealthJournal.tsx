@@ -3,7 +3,8 @@ import { addDay, localDay, compareWeek } from "../utils/journal"
 import WeeklyReport from "./WeeklyReport"
 import DeviceSteps from "./DeviceSteps"
 
-import { useState } from "react"
+import HealthApps from "./HealthApps"
+import { useState, useRef } from "react"
 
 import { Activity, Bell } from "lucide-react"
 
@@ -16,6 +17,7 @@ export default function HealthJournal({ profile }: { profile: () => void }) {
     steps: number
   }[]>([])
 
+  const entry=useRef<HTMLDetailsElement>(null)
   const [error, setError] = useState("")
 
   const [busy, setBusy] = useState(false)
@@ -32,8 +34,19 @@ export default function HealthJournal({ profile }: { profile: () => void }) {
         <Activity /> PERSONAL HEALTH · LOCAL ONLY
       </header>
       <h2>Sleep & movement</h2>
+      <HealthApps choose={(day,count)=>{
+        const panel=entry.current
+        const form=panel?.querySelector("form")
+        if(!panel || !form)return
+        panel.open=true
+        form.querySelector<HTMLInputElement>('[name="date"]')!.value=day
+        form.querySelector<HTMLInputElement>('[name="steps"]')!.value=String(count)
+        const sleep=form.querySelector<HTMLInputElement>('[name="sleep"]')!
+        sleep.value=""
+        sleep.focus()
+      }}/>
       <DeviceSteps />
-      <details>
+      <details ref={entry}>
         <summary>Add a daily entry</summary>
         <form
           onSubmit={(e) => {
