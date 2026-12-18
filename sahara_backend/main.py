@@ -69,8 +69,7 @@ app.include_router(whatsapp_router)
 
 
 @app.get("/")
-@app.get("/health")
-def health_check():
+def root_status():
     return {"status": "ok", "service": "sahara-ml-model-engine"}
 
 
@@ -334,6 +333,7 @@ def health_check():
     """Health check validating ML model weights readiness."""
     return {
         "status": "ok",
+        "service": "sahara-ml-model-engine",
         "anxiety_model_loaded": anxiety_model is not None,
         "dropout_model_loaded": dropout_model is not None,
         "dropout_classes": DROPOUT_CLASSES,

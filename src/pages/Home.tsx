@@ -1,3 +1,4 @@
+import HealthJournal from '../components/HealthJournal'
 import React, { useState } from 'react'
 import type { Page } from '../App'
 import { useAuth } from '../context/AuthContext'
@@ -178,6 +179,9 @@ export default function Home({ onNavigate }: HomeProps) {
           </div>
         </div>
       </section>
+      <div style={{maxWidth: 1020, margin: '24px auto', width:'94%'}}>
+        <HealthJournal profile={() => onNavigate('login')} />
+      </div>
 
       {/* 2. Notification & Reminder Setup Feature Showcase Card */}
       <section style={{ padding: '48px 32px 16px', maxWidth: 1140, margin: '0 auto', width: '100%' }}>

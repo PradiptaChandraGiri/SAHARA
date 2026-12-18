@@ -55,8 +55,8 @@ async function sendWhatsAppReminder(userId, message) {
           contentSid: REMINDER_TEMPLATE_SID,
           contentVariables: JSON.stringify({ "1": message }),
         });
-        console.log("[WhatsApp Outbound] Reminder delivered via template:", twilioRes.sid);
-        return { ok: true, sid: twilioRes.sid, status: "delivered_via_template" };
+        console.log("[WhatsApp Outbound] Reminder accepted via template:", twilioRes.sid);
+        return { ok: true, sid: twilioRes.sid, status: "accepted_via_template" };
       } catch (templateErr) {
         console.warn("[WhatsApp Outbound] Template send failed, falling back to direct message if in session:", templateErr.message);
       }
@@ -70,7 +70,7 @@ async function sendWhatsAppReminder(userId, message) {
         body: `🌿 *SAHARA Wellbeing Reminder*\n\n${message}\n\n_Reply 'stop' to pause or 'checkin' to start intake._`,
       });
       console.log("[WhatsApp Outbound] Direct session reminder sent:", directRes.sid);
-      return { ok: true, sid: directRes.sid, status: "delivered_direct_sandbox" };
+      return { ok: true, sid: directRes.sid, status: "accepted_direct_sandbox" };
     } catch (directErr) {
       console.warn(
         `[WhatsApp Outbound] Outbound reminder could not be sent outside active 24h window without approved template. ` +

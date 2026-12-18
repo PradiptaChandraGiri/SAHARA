@@ -1,3 +1,4 @@
+import HealthJournal from '../components/HealthJournal'
 import { useState, useEffect } from 'react'
 import type { Page, CheckInData } from '../App'
 import { useAuth } from '../context/AuthContext'
@@ -282,6 +283,7 @@ export default function StudentDashboard({ onNavigate, lastCheckInData }: Studen
           </a>
         </div>
 
+        <HealthJournal key={user?.id} profile={() => onNavigate('profile')} />
         {/* 1. STATUS SUMMARY CARD (First-time empty state vs Active status) */}
         {!hasCompletedCheckIn ? (
           /* Empty State for Brand New Student */

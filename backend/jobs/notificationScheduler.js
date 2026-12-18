@@ -42,7 +42,7 @@ async function sendReminder(pref, type) {
   if (pref.channel_browser) {
     const pushRes = await sendBrowserNotification(pref.user_id, title, content);
     results.browser = pushRes;
-    await pool.query(
+    if (pushRes.some(r => r.status === "fulfilled")) await pool.query(
       `INSERT INTO notification_log (user_id, channel, type, content) VALUES ($1,'browser',$2,$3)`,
       [pref.user_id, type, content]
     );
@@ -51,13 +51,13 @@ async function sendReminder(pref, type) {
   if (pref.channel_whatsapp) {
     const waRes = await sendWhatsAppReminder(pref.user_id, content);
     results.whatsapp = waRes;
-    await pool.query(
+    if (waRes.ok) await pool.query(
       `INSERT INTO notification_log (user_id, channel, type, content) VALUES ($1,'whatsapp',$2,$3)`,
       [pref.user_id, type, content]
     );
   }
 
-  return { success: true, type, content, results };
+  return { success: Boolean(results.whatsapp?.ok || results.browser?.some(r => r.status === "fulfilled")), type, content, results };
 }
 
 async function runSchedulerTick() {

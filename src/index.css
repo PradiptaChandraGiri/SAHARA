@@ -473,3 +473,14 @@ body {
     opacity: 1;
   }
 }
+.health-panel{padding:clamp(16px,4vw,30px);border:1px solid var(--color-border);border-radius:22px;background:radial-gradient(ellipse at top right,#14b8a625,transparent 68%),var(--color-surface);color:var(--color-text-primary);margin-bottom:22px;line-height:1.65;font-size:14px}
+.health-panel header,.health-panel button,.health-panel div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.health-panel header{font-size:11px;font-weight:800;letter-spacing:.13em}
+.health-panel h2{font-size:24px;margin:10px 0 4px}
+.health-panel p{max-width:65ch;margin:8px 0 14px}
+.health-panel button,.health-panel summary{padding:10px 14px;background:#14b8a61a;border-radius:12px;border:0;color:inherit;font-weight:650;font-size:inherit;cursor:pointer;margin-top:10px;width:fit-content}
+.health-panel summary{background:#08665f;color:white}
+.health-panel a{color:inherit;text-decoration:underline}
+.health-panel input{display:block;margin:12px 0;max-width:100%}
+.health-panel div{margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.health-panel meter{flex:1;min-width:0}

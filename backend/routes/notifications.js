@@ -198,7 +198,7 @@ router.post("/api/notifications/test-send", requireAuth, async (req, res) => {
         "🌿 SAHARA Wellbeing (Test)",
         "This is a test notification from your SAHARA student wellness space."
       );
-      return res.json({ ok: true, channel: 'browser', results });
+      return res.json({ ok: results.some(r => r.status === 'fulfilled'), channel: 'browser' });
     }
 
     if (channel === 'whatsapp') {
@@ -206,7 +206,7 @@ router.post("/api/notifications/test-send", requireAuth, async (req, res) => {
         userId,
         "This is a test reminder from your SAHARA student wellbeing space."
       );
-      return res.json({ ok: true, channel: 'whatsapp', result: waRes });
+      return res.json({ ok: waRes.ok, channel: 'whatsapp', result: { status: waRes.status } });
     }
 
     // Default test send
@@ -214,7 +214,7 @@ router.post("/api/notifications/test-send", requireAuth, async (req, res) => {
       { ...pref, user_id: userId, channel_browser: true },
       type || "morning"
     );
-    res.json({ ok: true, testResult });
+    res.json({ ok: !!testResult.success, testResult });
   } catch (err) {
     console.error("Error in test notification send:", err);
     res.status(500).json({ error: "Test notification failed." });

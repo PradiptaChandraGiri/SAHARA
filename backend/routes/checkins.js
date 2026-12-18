@@ -164,7 +164,7 @@ router.post("/api/checkins", async (req, res) => {
       }
     }, 5000); // Trigger in background safely
 
-    res.status(201).json(resultRow.rows[0]);
+    res.status(201).json({ ...resultRow.rows[0], scoring_source: scored.scoringSource });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("Check-in submission failed:", err);

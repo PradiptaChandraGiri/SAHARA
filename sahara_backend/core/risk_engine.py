@@ -33,6 +33,9 @@ def _load_asset(filename: str):
     target = MODELS_DIR / filename
     if not target.exists():
         target = BASE_DIR / filename
+    with target.open("rb") as asset:
+        if asset.read(42).startswith(b"version https://git-lfs.github.com/spec/"):
+            raise RuntimeError(f"{target.name} is a Git LFS pointer. Fetch the trusted model files before starting FastAPI.")
     return joblib.load(str(target))
 
 

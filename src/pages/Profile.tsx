@@ -327,19 +327,16 @@ export default function Profile({ onNavigate }: ProfileProps) {
       })
       if (res.ok) {
         const data = await res.json()
-        if (channel === 'browser') {
-          setTestResultMsg('✓ Test browser push sent! Check your system notification banner.')
-        } else {
-          setTestResultMsg(
-            data.result?.status === 'delivered_via_template' || data.result?.status === 'delivered_direct_sandbox'
-              ? '✓ Test WhatsApp reminder sent to your linked number!'
-              : 'ℹ️ WhatsApp reminder queued (Template awaiting Twilio approval or join sandbox required).'
-          )
-        }
-        setTimeout(() => setTestResultMsg(null), 6000)
+        setTestResultMsg(data.ok
+          ? 'Provider accepted the test. Delivery is unconfirmed.'
+          : channel === 'browser'
+            ? 'Push failed. Enable notifications on this device and retry.'
+            : 'WhatsApp failed. Check your linked number and provider setup.')
+      } else {
+        setTestResultMsg('Test failed. Check your sign-in and retry.')
       }
-    } catch (err) {
-      console.warn('Test notification error:', err)
+    } catch {
+      setTestResultMsg('Could not confirm test status. Check your connection.')
     } finally {
       setTestingNotification(false)
     }

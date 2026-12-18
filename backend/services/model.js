@@ -30,6 +30,7 @@ async function scoreCheckin(checkin) {
   try {
     const response = await fetch(MODEL_SERVICE_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(8000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         age: checkin.age,
@@ -51,7 +52,8 @@ async function scoreCheckin(checkin) {
 
     if (response.ok) {
       const data = await response.json();
-      modelScore = data.score || (data.anxiety_score !== undefined ? data.anxiety_score : null);
+      const score = data.score ?? data.anxiety_score;
+      if (Number.isFinite(score) && score >= 0 && score <= 10) modelScore = score;
     }
   } catch (err) {
     console.warn("Python model service unreachable at", MODEL_SERVICE_URL, "- using direct scoring engine.");
@@ -60,15 +62,16 @@ async function scoreCheckin(checkin) {
   // If model response was received, use it; otherwise compute from checkin signals
   const anxietyScoreRaw = modelScore !== null
     ? modelScore
-    : (Number(checkin.stress_level || 5) * 0.45 + Number(checkin.exam_pressure || 5) * 0.35 + (10 - Number(checkin.sleep_hours || 6)) * 0.2);
+    : (Number(checkin.stress_level ?? 5) * 0.45 + Number(checkin.exam_pressure ?? 5) * 0.35 + (10 - Number(checkin.sleep_hours ?? 6)) * 0.2);
 
   const anxietySignal = Math.min(Math.max(Math.round((anxietyScoreRaw / 10) * 100), 5), 95);
   const academicStrain = Math.min(Math.max(Math.round(
-    ((Number(checkin.exam_pressure || 5) + (100 - Number(checkin.academic_performance || 75)) / 10) / 2 / 10) * 100
+    ((Number(checkin.exam_pressure ?? 5) + (100 - Number(checkin.academic_performance ?? 75)) / 10) / 2 / 10) * 100
   ), 5), 95);
   const overallWellbeing = Math.round((anxietySignal + academicStrain) / 2);
 
   return {
+    scoringSource: modelScore === null ? "formula" : "model_and_formula",
     overallWellbeing,
     anxietySignal,
     academicStrain,

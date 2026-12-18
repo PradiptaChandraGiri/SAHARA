@@ -1,7 +1,16 @@
 import json
 from pathlib import Path
 from fastapi.testclient import TestClient
+import pytest
+import storage.database as db
 from main import app
+
+@pytest.fixture(autouse=True)
+def isolated_database(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(db, "_DB_INITIALIZED", False)
+    db.init_db()
+
 
 client = TestClient(app)
 
@@ -52,6 +61,7 @@ def test_validation_rules():
 
 def test_counselor_endpoints():
     assessment = client.post("/assess", json=sample_med).json()
+    assert assessment["risk_tier"] == "Medium"
     aid = assessment["assessment_id"]
 
     r = client.get("/assessments")

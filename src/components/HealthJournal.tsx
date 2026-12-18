@@ -1,0 +1,143 @@
+import DeviceSteps from './DeviceSteps'
+import { useState } from "react"
+import { Activity, Bell } from "lucide-react"
+
+export default function HealthJournal({ profile }: { profile: () => void }) {
+  const [rows, setRows] = useState<{
+    date: string
+    sleep: number
+    steps: number
+  }[]>([])
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const week = rows.filter(
+    (r) => Date.parse(rows[0].date) - Date.parse(r.date) < 604800000,
+  )
+  return (
+    <section className="health-panel">
+      <header>
+        <Activity /> PERSONAL HEALTH · LOCAL ONLY
+      </header>
+      <h2>Sleep & movement</h2>
+      <DeviceSteps />
+      {week.length ? (
+        <>
+          <p>
+            CSV · Week ending {rows[0].date} · {week.length}/7 days recorded
+          </p>
+          <strong>
+            {(week.reduce((s, r) => s + r.sleep, 0) / week.length).toFixed(1)} h
+            sleep ·{" "}
+            {Math.round(
+              week.reduce((s, r) => s + r.steps, 0) / week.length,
+            ).toLocaleString()}{" "}
+            steps per recorded day
+          </strong>
+          {week.map((r) => (
+            <div key={r.date}>
+              {r.date}
+              <meter
+                aria-label={"Sleep on " + r.date}
+                max={24}
+                value={r.sleep}
+              />
+              {r.sleep} h · {r.steps.toLocaleString()} steps
+            </div>
+          ))}
+          <p>
+            Compare these dates with your check-ins. What changed in your
+            routine? Missing days are excluded from averages.
+          </p>
+          <button disabled={busy} onClick={() => setRows([])}>
+            Clear records
+          </button>
+        </>
+      ) : (
+        <p>
+          Explore a week of daily totals. Readings stay in this panel until you
+          leave and never affect your risk score.
+        </p>
+      )}
+      <details>
+        <summary>Import daily totals</summary>
+        <p>
+          Copy daily totals from Apple Health or a Health Connect compatible app
+          into the CSV below. Replace the sample row. Use one source per day to
+          avoid double counting. Importing replaces the current records.
+          Automatic sync is unavailable.
+        </p>
+        <a
+          download="daily.csv"
+          href="data:text/csv,date%2Csteps%2Csleep_hours%0A2026-01-01%2C4200%2C7.5"
+        >
+          Download sample CSV
+        </a>
+        <input
+          aria-label="Import CSV"
+          disabled={busy}
+          type="file"
+          accept=".csv"
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ""
+            if (!file) return
+            setBusy(true)
+            setError("")
+            try {
+              if (file.size > 65536) throw Error("Choose a file under 64 KB.")
+              const [header, ...lines] = (await file.text())
+                .trim()
+                .split(/\r?\n/)
+              if (
+                header !== "date,steps,sleep_hours" ||
+                !lines.length ||
+                lines.length > 366
+              )
+                throw Error("Use the sample header with 1–366 days.")
+              const seen = new Set<string>()
+              const now = new Date()
+              setRows(
+                lines
+                  .map((line, i) => {
+                    const [date, count, hours, ...extra] = line.split(",")
+                    const time = Date.parse(date + "T00:00:00Z")
+                    if (
+                      !Number.isFinite(time) ||
+                      new Date(time).toISOString().slice(0, 10) !== date ||
+                      time >
+                        Date.UTC(
+                          now.getFullYear(),
+                          now.getMonth(),
+                          now.getDate(),
+                        ) ||
+                      seen.has(date) ||
+                      extra.length ||
+                      !/^\d{1,6}$/.test(count) ||
+                      !/^\d{1,2}(\.\d+)?$/.test(hours) ||
+                      Number(hours) > 24
+                    )
+                      throw Error(
+                        "Check row " +
+                          (i + 2) +
+                          " for a duplicate or future date, whole steps and 0–24 sleep hours.",
+                      )
+                    seen.add(date)
+                    return { date, steps: Number(count), sleep: Number(hours) }
+                  })
+                  .sort((a, b) => b.date.localeCompare(a.date)),
+              )
+            } catch (err) {
+              setError((err as Error).message)
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+        <p role="alert">{error}</p>
+      </details>
+      <button onClick={profile}>
+        <Bell size={16} /> WhatsApp reminders in Profile
+      </button>
+    </section>
+  )
+}
