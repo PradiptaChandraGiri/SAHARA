@@ -25,4 +25,4 @@ Express combines anxiety and academic strain. FastAPI combines anxiety with drop
 
 Vercel reported success for commit 14c3d9c. The homepage and /api/health returned 200. Without a session /api/auth/me and /api/notifications/preferences returned 401. The latest report route returned 200 and its handler returns null for guests. These checks do not verify signed-in workflows.
 
-That release can display hard-coded scores when submission fails or no report exists. Do not rely on those results. The subsequent local changes remove both fallbacks and label scoring sources. Run node tests/report.mjs to check report rendering. Confirm the new build is deployed before relying on these changes.
+That release can display hard-coded scores when submission fails or no report exists. Do not rely on those results. Commit 6a7d4e0 introduces changes that remove both fallbacks and label scoring sources. Run node tests/report.mjs to check report rendering. The live bundle included both unavailable states and no longer contained the fixed score. Run node tests/journal.mjs on Node 24 to check manual entries and paired weekday calculations.
