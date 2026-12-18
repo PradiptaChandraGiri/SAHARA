@@ -1,3 +1,4 @@
+import DeviceReadings from "./DeviceReadings"
 import { Capacitor } from "@capacitor/core"
 
 import { useState, useEffect, useRef } from "react"
@@ -129,6 +130,7 @@ export default function DeviceSteps() {
         Refresh every 5 minutes while this panel is open and when returning to
         the app. Leaving this page stops refresh.
       </label>
+      <DeviceReadings provider={provider} />
       <output>{status}</output>
       {status && <button onClick={() => setStatus("")}>Dismiss</button>}
     </div>

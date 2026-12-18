@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSHealthShareUsageDescription</key>
-    <string>Show today’s step total in your SAHARA journal. This reading stays on this screen.</string>
+    <string>Show selected steps, sleep, heart rate or blood oxygen readings in SAHARA. Readings stay on this screen.</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>

@@ -1,3 +1,4 @@
+import WorkoutImport from "./WorkoutImport"
 import { useState } from "react"
 import { Capacitor } from "@capacitor/core"
 import { API_BASE } from "../config"
@@ -146,6 +147,7 @@ export default function HealthApps({
   return (
     <details>
       <summary>Connect health apps</summary>
+      <WorkoutImport />
       <h3>Google Health & Fitbit</h3>
       <p>
         Allow read-only activity and fitness access to fetch seven days of steps
