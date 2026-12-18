@@ -12,4 +12,12 @@ try {
   assert(!html.includes('High exam pressure'))
   console.log('Passed',expected)
  }
+ const {summary,default:WeeklyReport}=await server.ssrLoadModule('/src/components/WeeklyReport.tsx')
+ const days=[3,2,1].map(n=>({date:'2026-01-0'+n,sleep:7,steps:n*1000}))
+ assert(summary(days)[2].includes('2000 steps'))
+ assert(summary(days.slice(0,1))[3].includes('more days'))
+ assert(summary([...days,{date:'2025-12-31',sleep:4,steps:500}])[3].includes('3 hours'))
+ assert(summary([...days,{date:'2025-12-31',sleep:7,steps:0}])[3].includes('zero steps'))
+ assert(renderToStaticMarkup(createElement(WeeklyReport,{week:days})).includes('Download weekly report'))
+ console.log('Weekly report checks passed')
 }finally{await server.close()}

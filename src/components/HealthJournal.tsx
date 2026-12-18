@@ -1,5 +1,6 @@
 import { addDay, localDay, compareWeek } from "../utils/journal"
 
+import WeeklyReport from "./WeeklyReport"
 import DeviceSteps from "./DeviceSteps"
 
 import { useState } from "react"
@@ -150,6 +151,7 @@ export default function HealthJournal({ profile }: { profile: () => void }) {
               weeks.
             </p>
           )}
+          <WeeklyReport week={week} />
           {week.map((r) => (
             <div key={r.date}>
               {r.date}

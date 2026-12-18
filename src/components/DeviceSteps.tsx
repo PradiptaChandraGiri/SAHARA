@@ -29,7 +29,10 @@ export default function DeviceSteps() {
     }
   }, [automatic])
 
-  if (Capacitor.getPlatform() !== "android") return null
+  const platform = Capacitor.getPlatform()
+  if (platform !== "android" && platform !== "ios") return null
+  const apple = platform === "ios"
+  const provider = apple ? "Apple Health" : "Health Connect"
 
   async function readToday(prompt: boolean) {
     if (pending.current) return
@@ -46,7 +49,7 @@ export default function DeviceSteps() {
       if (!(await Health.isAvailable()).available) {
         setAutomatic(false)
 
-        setStatus("Install or update Health Connect, then try again.")
+        setStatus(apple ? "Apple Health is unavailable on this device." : "Install or update Health Connect, then try again.")
 
         return
       }
@@ -55,7 +58,7 @@ export default function DeviceSteps() {
         ? await Health.requestAuthorization({ read: ["steps"] })
         : await Health.checkAuthorization({ read: ["steps"] })
 
-      if (!access.readAuthorized.includes("steps")) {
+      if (!apple && !access.readAuthorized.includes("steps")) {
         setAutomatic(false)
 
         setStatus(
@@ -88,14 +91,14 @@ export default function DeviceSteps() {
       setStatus(
         samples.length && Number.isSafeInteger(total) && total >= 0
           ? total.toLocaleString() +
-              " steps since local midnight · Health Connect · " +
+              " steps since local midnight · " + provider + " · " +
               end.toLocaleString()
-          : "No usable step data. Check that your tracking app shares steps with Health Connect.",
+          : "No usable step data. Check permissions and step records in " + provider + ".",
       )
     } catch {
       setAutomatic(false)
 
-      setStatus("Could not read steps. Check Health Connect and try again.")
+      setStatus("Could not read steps. Check " + provider + " and try again.")
     } finally {
       pending.current = false
 
@@ -107,10 +110,10 @@ export default function DeviceSteps() {
     <div>
       <p>
         Allow read-only access to show today’s steps here. Each refresh reads
-        once. Revoke access in Health Connect → App permissions.
+        once. Manage access in {apple ? "Apple Health under your profile" : "Health Connect → App permissions"}.
       </p>
       <button disabled={busy} onClick={() => readToday(true)}>
-        {busy ? "Reading…" : "Read steps from Health Connect"}
+        {busy ? "Reading…" : "Read steps from " + provider}
       </button>
       <label>
         <input
